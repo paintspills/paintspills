@@ -88,6 +88,8 @@
   .typebar .seg { flex: 1; }
   body:not(.mode-text) .text-only { display: none !important; }
   body.mode-text .bc-only { display: none !important; }
+  body:not(.mode-addr) .addr-only { display: none !important; }
+  body.mode-addr .plain-only { display: none !important; }
 
   .problems { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; }
   .prob { display: flex; gap: 8px; text-align: left; background: none; border: 1px solid var(--line); border-radius: 5px; padding: 5px 7px; font-size: 11px; }
@@ -136,6 +138,9 @@
   .lt { width: 100%; flex: none; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; font-family: Arial, Helvetica, sans-serif; font-weight: 600; color: #000; }
   .tbox { width: 100%; display: flex; flex-direction: column; gap: 0.4mm; color: #000; }
   .tl { width: 100%; white-space: nowrap; overflow: hidden; line-height: 1.15; color: #000; }
+  /* Address block: lines left-aligned, the block itself centred on the label */
+  .tbox.addr { width: auto; max-width: 100%; align-self: center; }
+  .tbox.addr .tl { width: auto; text-align: left; }
   .tframe { position: absolute; border: 0.4mm solid #000; border-radius: 1.5mm; pointer-events: none; }
   .lc { width: 100%; flex: none; text-align: center; white-space: nowrap; line-height: 1.15; font-weight: 700; letter-spacing: .02em; color: #000; }
 
@@ -225,6 +230,7 @@
         <div class="seg" id="type-seg">
           <button data-type="barcode" class="on">Barcode</button>
           <button data-type="text">Text only</button>
+          <button data-type="address">Address</button>
         </div>
       </div>
       <div class="seg" id="mode-seg">
@@ -238,7 +244,8 @@
         <h3><span id="list-heading">Codes, one per line</span> <span class="badge" id="count-badge">0 codes</span></h3>
         <textarea id="bulk" spellcheck="false"></textarea>
         <p class="hint bc-only">Add a title with <code>CODE | Title</code>. Two columns pasted from a spreadsheet work too. Lowercase letters become uppercase.</p>
-        <p class="hint text-only">One label per line. Use <code>|</code> to start a new line on the same label, e.g. <code>Scissors | Cabinet 3</code>. Text grows or shrinks to fill the label.</p>
+        <p class="hint text-only plain-only">One label per line. Use <code>|</code> to start a new line on the same label, e.g. <code>Scissors | Cabinet 3</code>. Text grows or shrinks to fill the label.</p>
+        <p class="hint addr-only">One address per line, with <code>|</code> between its lines. Easier: <b>paste</b> addresses with a blank line between each one, or paste rows copied from a spreadsheet (with a header row such as Name, Street, City, State, ZIP). They're converted automatically. For a CSV file or Google Sheets download, use <b>Import file</b>.</p>
         <button class="btn small" id="btn-export-list">Export list as CSV</button>
       </section>
 
@@ -283,7 +290,8 @@
         <input type="file" id="imp-file" accept=".csv,.tsv,.txt,text/csv,text/plain">
         <div id="imp-opts" hidden style="display:flex;flex-direction:column;gap:8px">
           <label class="check">First row is a header<input type="checkbox" id="imp-header"></label>
-          <div class="grid2">
+          <div class="addr-only" id="imp-addr" style="display:flex;flex-direction:column;gap:6px"></div>
+          <div class="grid2 plain-only">
             <label class="f"><span id="imp-code-label">Code column</span><select id="imp-code-col"></select></label>
             <label class="f"><span id="imp-title-label">Title column</span><select id="imp-title-col"></select></label>
           </div>
@@ -332,7 +340,7 @@
     <!-- ===================== DESIGN ===================== -->
     <div class="pane" data-tabpane="design" hidden>
       <section class="card text-only">
-        <h3>Text labels</h3>
+        <h3><span class="plain-only">Text labels</span><span class="addr-only">Address labels</span></h3>
         <div class="grid2">
           <label class="f">Font
             <select id="opt-tfont">
@@ -342,18 +350,21 @@
               <option value="mono">Monospace</option>
             </select>
           </label>
-          <label class="f">Align
+          <label class="f plain-only">Align
             <select id="opt-talign"><option value="center">Center</option><option value="left">Left</option></select>
           </label>
         </div>
-        <label class="f">Bold
+        <label class="f addr-only"><span class="row"><span>Largest text size</span><span class="val shrink" id="val-amax"></span></span><input type="range" id="opt-amax" min="8" max="20" step="1"></label>
+        <label class="check addr-only"><span>Name line bold<small>The first line of each address</small></span><input type="checkbox" id="opt-abold"></label>
+        <p class="hint addr-only">Every line prints the same size, left-aligned, as large as fits (up to the size above). Long lines shrink the whole address instead of wrapping. A small extra margin allows for label drift.</p>
+        <label class="f plain-only">Bold
           <select id="opt-tweight"><option value="first">First line bold</option><option value="all">All lines bold</option><option value="none">No bold</option></select>
         </label>
-        <label class="f"><span class="row"><span>Largest text size</span><span class="val shrink" id="val-tmax"></span></span><input type="range" id="opt-tmax" min="8" max="72" step="1"></label>
-        <label class="check"><span>First line larger<small>Other lines print at 70% size</small></span><input type="checkbox" id="opt-tfirst"></label>
-        <label class="check"><span>Wrap long lines<small>Splits a line when that makes the text bigger</small></span><input type="checkbox" id="opt-twrap"></label>
-        <label class="check"><span>Border around text</span><input type="checkbox" id="opt-tframe"></label>
-        <p class="hint">Text automatically fills the label as large as it fits, up to the size above.</p>
+        <label class="f plain-only"><span class="row"><span>Largest text size</span><span class="val shrink" id="val-tmax"></span></span><input type="range" id="opt-tmax" min="8" max="72" step="1"></label>
+        <label class="check plain-only"><span>First line larger<small>Other lines print at 70% size</small></span><input type="checkbox" id="opt-tfirst"></label>
+        <label class="check plain-only"><span>Wrap long lines<small>Splits a line when that makes the text bigger</small></span><input type="checkbox" id="opt-twrap"></label>
+        <label class="check plain-only"><span>Border around text</span><input type="checkbox" id="opt-tframe"></label>
+        <p class="hint plain-only">Text automatically fills the label as large as it fits, up to the size above.</p>
       </section>
       <section class="card bc-only">
         <h3>Readable text</h3>
@@ -524,6 +535,15 @@
         <li>Barcode and text lists are kept separately, so switching type doesn't lose either one.</li>
       </ul>
 
+      <h4>Address labels</h4>
+      <ul>
+        <li>Set <b>Label type</b> to <b>Address</b>. Each line in the list is one address, with <code>|</code> between its lines: <code>Jordan Sample | 123 Main St | Springfield, OR 97477</code>.</li>
+        <li><b>Paste</b> addresses with a blank line between them and they're converted automatically.</li>
+        <li><b>From a spreadsheet:</b> copy the rows (including a header row like Name, Street, Street 2, City, State, ZIP) and paste, or download the sheet as CSV (Google Sheets: File → Download → CSV) and use <b>Import file</b>. You can check or change which column is which before importing. First/Last name and Company columns are recognised too.</li>
+        <li>Lines print left-aligned and all the same size. The Design tab sets the font, the largest size and whether the name is bold.</li>
+        <li>Good stocks: <b>Avery 5160</b> sheets or a <b>3×1 thermal</b> roll.</li>
+      </ul>
+
       <h4>Quick start</h4>
       <ol>
         <li><b>Labels tab:</b> type or paste codes, one per line (<code>CODE | Title</code> adds a title), or make a numbered <b>Sequence</b> or <b>Import</b> a CSV file.</li>
@@ -633,10 +653,11 @@ const DEFAULTS = {
   titlePos: 'top', titlePt: 7.5,
   barHeight: 14, prefX: 0.25, ratio: 2.5,
   tFont: 'sans', tAlign: 'center', tWeight: 'first', tMax: 36, tFirst: true, tWrap: true, tFrame: false,
+  aMax: 12, aBold: false,
   copies: 1, fillOrder: 'rows', showBorders: false, zoom: 'fit'
 };
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const STORE_KEY = 'barcraft.v2';   // original key kept so saved settings carry over
 const clone = o => JSON.parse(JSON.stringify(o));
 
@@ -644,7 +665,7 @@ let S = clone(DEFAULTS);
 let usedBy = {};        // stockId -> [slot indexes used on sheet 1]
 let serials = {};       // "PREFIX#SUFFIX" -> { n, code }
 let printLog = [];
-let bulkByType = { barcode: '', text: '' };   // separate list per label type
+let bulkByType = { barcode: '', text: '', address: '' };   // separate list per label type
 const verified = new Set();
 const unknownScans = [];
 let markUsedMode = false;
@@ -681,7 +702,10 @@ function normCode(s) {
   return s;
 }
 function fmtLine(code, title) { return title ? `${code} | ${title}` : code; }
-function isText() { return S.labelType === 'text'; }
+// Address labels are text labels with their own layout rules, so isText() covers both
+function isText() { return S.labelType === 'text' || S.labelType === 'address'; }
+function isAddr() { return S.labelType === 'address'; }
+function typeNoun(type) { return type === 'text' ? 'text label' : type === 'address' ? 'address' : 'barcode'; }
 // Barcode values are normalized for Code 39; text labels keep the user's own casing
 function normValue(s) { return isText() ? String(s ?? '').trim() : normCode(s); }
 function today() {
@@ -835,14 +859,18 @@ function textWidthMm(str, pt, bold) {
   return measureCtx.measureText(str).width * MM / 96;
 }
 const TEXT_GAP = 0.4;                     // mm between lines (matches .tbox gap)
-function frameInsetMm() { return S.tFrame ? 1.4 : 0; }
-function textBold(src) { return S.tWeight === 'all' || (S.tWeight === 'first' && src === 0); }
-function textScale(src, multi) { return S.tFirst && multi && src > 0 ? 0.7 : 1; }
+const ADDR_DRIFT_MM = 0.5;                // extra side margin on address labels (roll drift)
+function frameInsetMm() { return S.tFrame && !isAddr() ? 1.4 : 0; }
+function textBold(src) {
+  if (isAddr()) return S.aBold && src === 0;
+  return S.tWeight === 'all' || (S.tWeight === 'first' && src === 0);
+}
+function textScale(src, multi) { return !isAddr() && S.tFirst && multi && src > 0 ? 0.7 : 1; }
 
 // Largest point size (≤ tMax) where every line fits the label's width and all lines fit its height.
 // `bind` = index of the line whose width limited the size, or -1 if height did.
 function layoutText(lines, multi, W, H) {
-  let pt = S.tMax, bind = -1;
+  let pt = isAddr() ? S.aMax : S.tMax, bind = -1;
   const sum = lines.reduce((a, l) => a + textScale(l.src, multi), 0);
   const ptH = (H - TEXT_GAP * (lines.length - 1)) / (PT_MM * 1.15 * sum);
   if (ptH < pt) pt = ptH;
@@ -859,14 +887,16 @@ function analyzeText(srcLines, st) {
   const r = { errors: [], warns: [], text: null };
   if (!srcLines.length) { r.errors.push('Empty label'); return r; }
   const inset = frameInsetMm();
-  const W = st.labelW * MM - 2 * st.pad * MM - 2 * inset;
+  const side = isAddr() ? ADDR_DRIFT_MM : 0;
+  const W = st.labelW * MM - 2 * st.pad * MM - 2 * inset - 2 * side;
   const H = st.labelH * MM - 2 * st.pad * MM - 2 * inset;
   const multi = srcLines.length > 1;
   let lines = srcLines.map((t, src) => ({ t, src }));
   let best = layoutText(lines, multi, W, H);
 
-  // Wrap: if a line's width is what limits the size, split it at the most balanced word break
-  for (let guard = 0; S.tWrap && guard < 6 && best.bind >= 0; guard++) {
+  // Wrap: if a line's width is what limits the size, split it at the most balanced word break.
+  // Never for addresses: a wrapped street line reads as two lines of the address.
+  for (let guard = 0; S.tWrap && !isAddr() && guard < 6 && best.bind >= 0; guard++) {
     const l = lines[best.bind];
     const words = l.t.split(/\s+/);
     if (words.length < 2) break;
@@ -882,19 +912,24 @@ function analyzeText(srcLines, st) {
   }
 
   const pt = Math.max(3, Math.floor(best.pt * 2) / 2);
-  if (best.pt < 4) r.warns.push(`Text is very small (${pt} pt) and may be cut off. Shorten it or split it with |`);
+  if (isAddr()) {
+    if (srcLines.length > 6) r.warns.push(`${srcLines.length} lines is a lot for one label. Check for extra | marks`);
+    if (best.pt < 5) r.warns.push(`Address text is very small (${pt} pt). Shorten the longest line or use a bigger label`);
+    else if (best.pt < 7) r.warns.push(`Small address text (${pt} pt). Shorten the longest line for bigger letters`);
+  } else if (best.pt < 4) r.warns.push(`Text is very small (${pt} pt) and may be cut off. Shorten it or split it with |`);
   else if (best.pt < 6) r.warns.push(`Small text (${pt} pt). Shorten it or split it with | for bigger letters`);
-  r.text = { lines, pt, multi, inset, pad: st.pad };
+  r.text = { lines, pt, multi, inset, pad: st.pad, addr: isAddr() };
   return r;
 }
 
 function textLabelHTML(r) {
-  const { lines, pt, multi, inset, pad } = r.text;
+  const { lines, pt, multi, inset, pad, addr } = r.text;
   const frame = inset ? `<div class="tframe" style="inset:${pad}in"></div>` : '';
+  const align = addr ? 'left' : S.tAlign;
   const rows = lines.map(l =>
-    `<div class="tl" style="font-size:${(pt * textScale(l.src, multi)).toFixed(2)}pt;font-weight:${textBold(l.src) ? 700 : 400};font-family:${TEXT_FONTS[S.tFont] || TEXT_FONTS.sans};text-align:${S.tAlign}">${esc(l.t)}</div>`
+    `<div class="tl" style="font-size:${(pt * textScale(l.src, multi)).toFixed(2)}pt;font-weight:${textBold(l.src) ? 700 : 400};font-family:${TEXT_FONTS[S.tFont] || TEXT_FONTS.sans};text-align:${align}">${esc(l.t)}</div>`
   ).join('');
-  return `${frame}<div class="tbox" style="padding:0 ${inset}mm">${rows}</div>`;
+  return `${frame}<div class="tbox${addr ? ' addr' : ''}" style="padding:0 ${addr ? ADDR_DRIFT_MM : inset}mm">${rows}</div>`;
 }
 
 function buildPages(items, st) {
@@ -1077,8 +1112,9 @@ function renderProblems() {
 
 function renderCounts() {
   const n = model.entries.length;
-  const noun = isText() ? 'label' : 'code';
-  $('count-badge').textContent = `${n} ${noun}${n !== 1 ? 's' : ''}`;
+  const noun = isAddr() ? 'address' : isText() ? 'label' : 'code';
+  const plural = isAddr() ? 'es' : 's';
+  $('count-badge').textContent = `${n} ${noun}${n !== 1 ? plural : ''}`;
   const st = model.st;
   $('used-badge').textContent = `${usedSlots(st).length} used`;
   $('hdr-stock').textContent = st.short;
@@ -1194,6 +1230,8 @@ function syncControls() {
   $('opt-tfirst').checked = S.tFirst;
   $('opt-twrap').checked = S.tWrap;
   $('opt-tframe').checked = S.tFrame;
+  $('opt-amax').value = S.aMax;
+  $('opt-abold').checked = S.aBold;
   $('zoom').value = S.zoom;
   syncValueLabels();
   applyTypeUI();
@@ -1232,20 +1270,25 @@ function syncValueLabels() {
   $('val-title-pt').textContent = `${S.titlePt} pt`;
   $('val-bar-h').textContent = `${S.barHeight} mm`;
   $('val-tmax').textContent = `${S.tMax} pt`;
+  $('val-amax').textContent = `${S.aMax} pt`;
 }
 
 // Relabel the shared controls for the current label type
 function applyTypeUI() {
-  const t = isText();
+  const t = isText(), a = isAddr();
   document.body.classList.toggle('mode-text', t);
+  document.body.classList.toggle('mode-addr', a);
   document.querySelectorAll('[data-type]').forEach(b => b.classList.toggle('on', b.dataset.type === S.labelType));
-  $('list-heading').textContent = t ? 'Labels, one per line' : 'Codes, one per line';
-  el.bulk.placeholder = t
+  $('list-heading').textContent = a ? 'Addresses, one per line' : t ? 'Labels, one per line' : 'Codes, one per line';
+  el.bulk.placeholder = a
+    ? 'Jordan Sample | 123 Main St | Springfield, OR 97477\n\n(or paste addresses with a blank line between them,\nor rows copied from a spreadsheet)'
+    : t
     ? 'Paint Brushes\nScissors | Cabinet 3\nWatercolor Paper | 140 lb Cold Press'
     : 'INV-1001\nINV-1002 | Storage Bin A\n(or paste two columns from a spreadsheet)';
   $('seq-title-label').textContent = t ? 'Second line (optional)' : 'Title (optional)';
   $('rep-heading').textContent = t ? 'One label, many copies' : 'One code, many labels';
-  $('rep-code-label').textContent = t ? 'Text' : 'Code';
+  $('rep-code-label').textContent = a ? 'Address (| between lines)' : t ? 'Text' : 'Code';
+  if (importRows) renderImportOptions();
   $('rep-title-label').textContent = t ? 'Second line (optional)' : 'Title (optional)';
   $('rep-code').classList.toggle('mono', !t);
   $('imp-code-label').textContent = t ? 'First line column' : 'Code column';
@@ -1332,6 +1375,104 @@ function parseCSV(text) {
   return rows.filter(r => r.some(x => x.trim()));
 }
 
+/* ---------- address labels ---------- */
+// Spreadsheet column -> address part. Header names are compared lowercased with
+// spaces, dots, dashes, underscores and # removed ("Address Line 1" -> "addressline1").
+const ADDR_FIELDS = [
+  ['first', 'First name', ['firstname', 'first', 'givenname', 'fname']],
+  ['last', 'Last name', ['lastname', 'last', 'surname', 'familyname', 'lname']],
+  ['name', 'Full name', ['name', 'fullname', 'recipient', 'to', 'contact', 'contactname', 'addressee', 'family']],
+  ['company', 'Company / org', ['company', 'organization', 'organisation', 'org', 'business', 'school', 'companyname']],
+  ['street', 'Street', ['address', 'street', 'address1', 'addressline1', 'streetaddress', 'mailingaddress', 'street1', 'addr', 'addr1']],
+  ['street2', 'Street 2 / Apt', ['address2', 'addressline2', 'street2', 'apt', 'suite', 'unit', 'apartment', 'aptsuite', 'addr2']],
+  ['city', 'City', ['city', 'town']],
+  ['state', 'State', ['state', 'st', 'province', 'region', 'stateprovince']],
+  ['zip', 'ZIP', ['zip', 'zipcode', 'postal', 'postalcode', 'postcode', 'zip5']],
+  ['country', 'Country', ['country']]
+];
+const normHead = h => String(h ?? '').toLowerCase().replace(/[\s._\-#/]/g, '');
+
+// Guess which column holds which part from a header row. Returns {field: colIndex}.
+function addrHeaderMap(row) {
+  const map = {};
+  row.forEach((h, i) => {
+    const n = normHead(h);
+    for (const [key, , names] of ADDR_FIELDS) {
+      if (map[key] === undefined && names.includes(n)) { map[key] = i; break; }
+    }
+  });
+  return map;
+}
+function looksLikeAddrHeader(row) {
+  const m = addrHeaderMap(row);
+  return m.street !== undefined || m.city !== undefined || m.zip !== undefined;
+}
+
+// One spreadsheet row + column map -> address lines.
+function addrFromRow(r, map) {
+  const cell = k => (map[k] === undefined || map[k] < 0) ? '' : String(r[map[k]] ?? '').trim();
+  const name = cell('name') || [cell('first'), cell('last')].filter(Boolean).join(' ');
+  const city = cell('city'), state = cell('state'), zip = cell('zip');
+  let last = city;
+  if (state) last = last ? `${last}, ${state}` : state;
+  if (zip) last = last ? `${last} ${zip}` : zip;
+  const country = cell('country');
+  const domestic = /^(us|usa|u\.s\.a?\.?|united states( of america)?)$/i.test(country);
+  return [name, cell('company'), cell('street'), cell('street2'), last, domestic ? '' : country].filter(Boolean);
+}
+
+// A row with no header: every non-empty cell is a line, but a trailing
+// City / ST / ZIP trio becomes one "City, ST ZIP" line.
+function addrFromBareRow(r) {
+  const c = r.map(x => String(x ?? '').trim()).filter(Boolean);
+  const n = c.length;
+  if (n >= 3 && /^\d{5}(-\d{4})?$/.test(c[n - 1]) && /^[A-Za-z]{2}$/.test(c[n - 2])) {
+    return [...c.slice(0, n - 3), `${c[n - 3]}, ${c[n - 2].toUpperCase()} ${c[n - 1]}`];
+  }
+  return c;
+}
+
+function addrRowsToLines(rows) {
+  if (!rows.length) return [];
+  const hasHeader = looksLikeAddrHeader(rows[0]);
+  const map = hasHeader ? addrHeaderMap(rows[0]) : null;
+  return (hasHeader ? rows.slice(1) : rows)
+    .map(r => (map ? addrFromRow(r, map) : addrFromBareRow(r)))
+    .filter(l => l.length)
+    .map(l => l.map(s => s.replace(/\|/g, '/')).join(' | '));
+}
+
+// Pasted text -> list lines, or null to let the paste happen normally.
+//   tabs present  -> spreadsheet rows (header row optional)
+//   blank lines   -> one address per block
+function addressesFromPaste(text) {
+  text = text.replace(/\r\n?/g, '\n').replace(/^\n+|\s+$/g, '');
+  if (text.includes('\t')) return addrRowsToLines(parseCSV(text));
+  if (/\n[ \t]*\n/.test(text)) {
+    return text.split(/\n[ \t]*\n+/)
+      .map(b => b.split('\n').map(s => s.trim().replace(/,$/, '')).filter(Boolean))
+      .filter(l => l.length)
+      .map(l => l.join(' | '));
+  }
+  return null;
+}
+
+function renderAddrImport(names) {
+  const box = $('imp-addr');
+  const prev = {};
+  box.querySelectorAll('select').forEach(s => { prev[s.dataset.field] = s.value; });
+  const guess = $('imp-header').checked ? addrHeaderMap(importRows[0]) : {};
+  const opts = '<option value="-1">(none)</option>' + names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join('');
+  box.innerHTML = $('imp-header').checked
+    ? `<div class="grid2">${ADDR_FIELDS.map(([key, label]) =>
+        `<label class="f">${esc(label)}<select data-field="${key}">${opts}</select></label>`).join('')}</div>`
+    : '<p class="hint">No header row: each cell becomes a line, and a City / State / ZIP at the end of a row is joined into one line.</p>';
+  box.querySelectorAll('select').forEach(s => {
+    const k = s.dataset.field;
+    s.value = prev[k] !== undefined && +prev[k] < names.length ? prev[k] : String(guess[k] ?? -1);
+  });
+}
+
 function renderImportOptions() {
   if (!importRows || !importRows.length) { $('imp-opts').hidden = true; return; }
   const hasHeader = $('imp-header').checked;
@@ -1344,6 +1485,7 @@ function renderImportOptions() {
   if (prevCode !== '' && +prevCode < width) codeSel.value = prevCode;
   if (prevTitle !== '' && +prevTitle < width) titleSel.value = prevTitle;
   else if (width > 1 && prevTitle === '') titleSel.value = '1';
+  if (isAddr()) renderAddrImport(names);
   const dataRows = hasHeader ? importRows.length - 1 : importRows.length;
   $('imp-summary').textContent = `${dataRows} row${dataRows !== 1 ? 's' : ''} ready to import.`;
   $('imp-opts').hidden = false;
@@ -1352,6 +1494,19 @@ function renderImportOptions() {
 function doImport(append) {
   if (!importRows) return;
   const rows = $('imp-header').checked ? importRows.slice(1) : importRows;
+  if (isAddr()) {
+    let lines;
+    if ($('imp-header').checked) {
+      const map = {};
+      $('imp-addr').querySelectorAll('select').forEach(s => { map[s.dataset.field] = +s.value; });
+      lines = rows.map(r => addrFromRow(r, map)).filter(l => l.length)
+        .map(l => l.map(s => s.replace(/\|/g, '/')).join(' | '));
+    } else {
+      lines = addrRowsToLines(rows);
+    }
+    setLines(lines, append);
+    return;
+  }
   const ci = +$('imp-code-col').value, ti = +$('imp-title-col').value;
   const lines = rows
     .map(r => ({ code: normValue(r[ci]), title: ti >= 0 ? String(r[ti] ?? '').trim() : '' }))
@@ -1659,8 +1814,26 @@ function bind() {
     ['opt-borders', 'showBorders', 'bool'],
     ['opt-tfont', 'tFont', 'str'], ['opt-talign', 'tAlign', 'str'], ['opt-tweight', 'tWeight', 'str'],
     ['opt-tmax', 'tMax', 'num'], ['opt-tfirst', 'tFirst', 'bool'], ['opt-twrap', 'tWrap', 'bool'],
-    ['opt-tframe', 'tFrame', 'bool']
+    ['opt-tframe', 'tFrame', 'bool'], ['opt-amax', 'aMax', 'num'], ['opt-abold', 'aBold', 'bool']
   ];
+  // Address mode: convert pasted address blocks / spreadsheet rows into list lines
+  el.bulk.addEventListener('paste', ev => {
+    if (!isAddr()) return;
+    const text = (ev.clipboardData || window.clipboardData)?.getData('text') || '';
+    const lines = addressesFromPaste(text);
+    if (!lines) return;                       // ordinary text: paste as usual
+    ev.preventDefault();
+    if (!lines.length) { toast('No addresses found in the pasted text'); return; }
+    const s = el.bulk.selectionStart, e = el.bulk.selectionEnd, v = el.bulk.value;
+    const before = v.slice(0, s).replace(/[^\n]$/, m => m + '\n');
+    const after = v.slice(e).replace(/^[^\n]/, m => '\n' + m);
+    el.bulk.value = before + lines.join('\n') + after;
+    const caret = (before + lines.join('\n')).length;
+    el.bulk.setSelectionRange(caret, caret);
+    currentPage = 0;
+    refresh();
+    toast(`Converted ${lines.length} address${lines.length !== 1 ? 'es' : ''}`);
+  });
   document.querySelectorAll('[data-type]').forEach(b => b.addEventListener('click', () => setLabelType(b.dataset.type)));
   for (const [id, key, kind] of settingBindings) {
     const n = $(id);
@@ -1799,7 +1972,7 @@ function bind() {
       if (!j) return;
       const type = j.type || 'barcode';
       const target = type === S.labelType ? el.bulk.value : (bulkByType[type] || '');
-      if (target.trim() && !confirm(`Replace the current ${type === 'text' ? 'text label' : 'barcode'} list with this print job?`)) return;
+      if (target.trim() && !confirm(`Replace the current ${typeNoun(type)} list with this print job?`)) return;
       setLabelType(type);
       el.bulk.value = j.text;
       currentPage = 0;
@@ -1813,6 +1986,17 @@ function bind() {
 }
 
 function loadSample() {
+  if (isAddr()) {
+    // Fictitious sample addresses
+    el.bulk.value = [
+      'Jordan Sample | 123 Main St | Springfield, OR 97477',
+      'Casey Example | 456 Oak Avenue, Apt 4B | Riverton, WA 98000',
+      'Pat Placeholder | Sample School District | 789 Elm Rd | Lakeside, CA 90000'
+    ].join('\n');
+    currentPage = 0;
+    refresh();
+    return;
+  }
   if (isText()) {
     el.bulk.value = [
       'Paint Brushes', 'Scissors | Cabinet 3', 'Watercolor Paper | 140 lb Cold Press',
@@ -1849,8 +2033,8 @@ function loadSample() {
     serials = saved.serials || {};
     printLog = Array.isArray(saved.printLog) ? saved.printLog : [];
     // v1.0 saved a single barcode list as `bulk`
-    bulkByType = Object.assign({ barcode: '', text: '' }, saved.bulkByType || { barcode: saved.bulk || '' });
-    if (S.labelType !== 'text') S.labelType = 'barcode';
+    bulkByType = Object.assign({ barcode: '', text: '', address: '' }, saved.bulkByType || { barcode: saved.bulk || '' });
+    if (!['text', 'address'].includes(S.labelType)) S.labelType = 'barcode';
     el.bulk.value = bulkByType[S.labelType] || '';
   }
   syncControls();
